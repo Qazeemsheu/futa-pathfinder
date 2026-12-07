@@ -1,0 +1,133 @@
+export interface CampusLocation {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  lat: number;
+  lng: number;
+  aliases: string[];
+  verification: "needs-review" | "verified";
+}
+
+export const campusLocations: CampusLocation[] = [
+  {
+    id: "main-library",
+    name: "University Library",
+    category: "Library",
+    description: "The university library.",
+    lat: 7.30386,
+    lng: 5.13475,
+    aliases: ["Library", "FUTA Library", "Main Library"],
+    verification: "needs-review",
+  },
+  {
+    id: "computer-resource-centre",
+    name: "Computer Resource Centre",
+    category: "Academic",
+    description: "Computer Resource Centre on campus.",
+    lat: 7.30447,
+    lng: 5.13491,
+    aliases: ["CRC", "Computer Centre", "Computer Resource Centre"],
+    verification: "needs-review",
+  },
+  {
+    id: "university-bookshop",
+    name: "University Bookshop",
+    category: "Shopping",
+    description: "The university bookshop.",
+    lat: 7.3047,
+    lng: 5.13421,
+    aliases: ["Bookshop", "FUTA Bookshop"],
+    verification: "needs-review",
+  },
+  {
+    id: "senate-building",
+    name: "New Senate Building",
+    category: "Administrative",
+    description: "The new Senate Building.",
+    lat: 7.30201,
+    lng: 5.13933,
+    aliases: ["Senate", "New Senate", "Senate Building"],
+    verification: "needs-review",
+  },
+  {
+    id: "old-senate",
+    name: "Old Senate Building",
+    category: "Administrative",
+    description: "The old Senate Building.",
+    lat: 7.30228,
+    lng: 5.13893,
+    aliases: ["Old Senate", "Former Senate"],
+    verification: "needs-review",
+  },
+  {
+    id: "student-affairs",
+    name: "Student Affairs Division",
+    category: "Administrative",
+    description: "Student Affairs Division.",
+    lat: 7.30105,
+    lng: 5.13832,
+    aliases: ["Student Affairs", "Student Affairs Office"],
+    verification: "needs-review",
+  },
+  {
+    id: "futa-central-mosque",
+    name: "FUTA Central Mosque",
+    category: "Religious",
+    description: "The central mosque on campus.",
+    lat: 7.30624,
+    lng: 5.13371,
+    aliases: ["Central Mosque", "Mosque", "Jummah Mosque"],
+    verification: "needs-review",
+  },
+  {
+    id: "chapel-of-faith",
+    name: "Chapel of Faith",
+    category: "Religious",
+    description: "Chapel of Faith on campus.",
+    lat: 7.30494,
+    lng: 5.13371,
+    aliases: ["Chapel", "Church", "FUTA Chapel"],
+    verification: "needs-review",
+  },
+  {
+    id: "jadesola-hostel",
+    name: "Jadesola Female Hostel",
+    category: "Hostel",
+    description: "Jadesola Female Hostel.",
+    lat: 7.30185,
+    lng: 5.14378,
+    aliases: ["Jadesola", "Female Hostel", "Jadesola Hostel"],
+    verification: "needs-review",
+  },
+  {
+    id: "adeniyi-hostel",
+    name: "Adeniyi Male Hostel",
+    category: "Hostel",
+    description: "Adeniyi Male Hostel.",
+    lat: 7.30187,
+    lng: 5.14313,
+    aliases: ["Adeniyi", "Male Hostel", "Adeniyi Hostel"],
+    verification: "needs-review",
+  },
+  {
+    id: "jibowu-hostel",
+    name: "Jibowu Hostel",
+    category: "Hostel",
+    description: "Jibowu Hostel.",
+    lat: 7.3038,
+    lng: 5.14139,
+    aliases: ["Jibowu", "Jibowu Hall"],
+    verification: "needs-review",
+  },
+  {
+    id: "abiola-hostel",
+    name: "Abiola Hostel",
+    category: "Hostel",
+    description: "Abiola Hostel.",
+    lat: 7.30385,
+    lng: 5.14233,
+    aliases: ["Abiola", "MKO Abiola Hostel"],
+    verification: "needs-review",
+  },
+];
