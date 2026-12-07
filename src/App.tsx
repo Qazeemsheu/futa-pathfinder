@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import {
   Activity,
+  Bot,
   ArrowRight,
   ArrowUpRight,
   Bookmark,
@@ -27,11 +28,13 @@ import {
 } from "lucide-react";
 
 import CampusMap from "./components/CampusMap";
+import Assistant from "./components/Assistant";
 import { campusLocations } from "./data/locations";
 
 type PageName =
   | "Overview"
   | "Explore Map"
+  | "AI Assistant"
   | "Saved Places"
   | "Recent Searches"
   | "Settings"
@@ -40,6 +43,7 @@ type PageName =
 const navigationItems = [
   { name: "Overview" as PageName, icon: Activity },
   { name: "Explore Map" as PageName, icon: Map },
+  { name: "AI Assistant" as PageName, icon: Bot },
   { name: "Saved Places" as PageName, icon: Bookmark },
   { name: "Recent Searches" as PageName, icon: Clock3 },
 ];
@@ -746,8 +750,15 @@ function App() {
             />
           )}
 
+          {activePage === "AI Assistant" && (
+            <div className={isDark ? "dark" : ""}>
+              <Assistant />
+            </div>
+          )}
+
           {activePage !== "Overview" &&
             activePage !== "Explore Map" &&
+            activePage !== "AI Assistant" &&
             renderPlaceholderPage()}
 
           <footer className={`mt-12 border-t pt-6 ${
