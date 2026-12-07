@@ -1,11 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
+
 import {
   MapContainer,
   TileLayer,
   CircleMarker,
   Popup,
+  Polyline,
   useMap,
 } from "react-leaflet";
+
 import {
   LocateFixed,
   MapPin,
@@ -18,14 +28,26 @@ import {
   Info,
   Radio,
   CheckCircle2,
+  Clock,
+  Route,
+  Footprints,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
+
 import type { LatLngExpression } from "leaflet";
+
 import "leaflet/dist/leaflet.css";
 
 import {
   campusLocations,
   type CampusLocation,
 } from "../data/locations";
+
+import {
+  getWalkingRoute,
+  type WalkingRoute,
+} from "../services/routing.service";
 
 interface CampusMapProps {
   initialSearch?: string;
@@ -86,9 +108,16 @@ export default function CampusMap({
   const [userPosition, setUserPosition] =
     useState<[number, number] | null>(null);
 
+  const [walkingRoute, setWalkingRoute] =
+    useState<WalkingRoute | null>(null);
+
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeError, setRouteError] = useState("");
+
   const [tracking, setTracking] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [gpsLoading, setGpsLoading] = useState(false);
+
   const [shouldCenterOnUser, setShouldCenterOnUser] =
     useState(false);
 
@@ -219,12 +248,79 @@ export default function CampusMap({
     startTracking();
   };
 
-  const handleUserCentered = () => {
+  const handleUserCentered = useCallback(() => {
     setShouldCenterOnUser(false);
-  };
+  }, []);
 
   const handleSelectLocation = (location: CampusLocation) => {
     setSelectedLocation(location);
+    setWalkingRoute(null);
+    setRouteError("");
+  };
+
+  const handleGetDirections = async () => {
+    if (!userPosition) {
+      setRouteError(
+        "Please locate yourself first so we can calculate your walking route."
+      );
+      return;
+    }
+
+    if (!selectedLocation) {
+      setRouteError("Please select a destination first.");
+      return;
+    }
+
+    setRouteLoading(true);
+    setRouteError("");
+    setWalkingRoute(null);
+
+    try {
+      const result = await getWalkingRoute(
+        userPosition,
+        [selectedLocation.lat, selectedLocation.lng]
+      );
+
+      setWalkingRoute(result);
+    } catch (error) {
+      setRouteError(
+        error instanceof Error
+          ? error.message
+          : "Unable to calculate walking directions."
+      );
+    } finally {
+      setRouteLoading(false);
+    }
+  };
+
+  const handleClearRoute = () => {
+    setWalkingRoute(null);
+    setRouteError("");
+  };
+
+  const formatDistance = (distance: number) => {
+    if (distance >= 1000) {
+      return `${(distance / 1000).toFixed(2)} km`;
+    }
+
+    return `${Math.round(distance)} m`;
+  };
+
+  const formatDuration = (duration: number) => {
+    const totalMinutes = Math.ceil(duration / 60);
+
+    if (totalMinutes < 1) {
+      return "Less than 1 min";
+    }
+
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    if (hours > 0) {
+      return `${hours} hr ${minutes} min`;
+    }
+
+    return `${totalMinutes} min`;
   };
 
   useEffect(() => {
@@ -420,6 +516,20 @@ export default function CampusMap({
                 );
               })}
 
+              {/* Walking route */}
+              {walkingRoute && (
+                <Polyline
+                  positions={walkingRoute.coordinates}
+                  pathOptions={{
+                    color: "#2563eb",
+                    weight: 6,
+                    opacity: 0.85,
+                    lineCap: "round",
+                    lineJoin: "round",
+                  }}
+                />
+              )}
+
               {/* User GPS location */}
               {userPosition && (
                 <CircleMarker
@@ -568,7 +678,11 @@ export default function CampusMap({
             </div>
 
             <button
-              onClick={() => setSelectedLocation(null)}
+              onClick={() => {
+                setSelectedLocation(null);
+                setWalkingRoute(null);
+                setRouteError("");
+              }}
               className="rounded-lg p-2 text-slate-500 hover:bg-white dark:hover:bg-slate-800"
               aria-label="Close selected location"
             >
@@ -616,10 +730,131 @@ export default function CampusMap({
                 : "This location still needs physical verification on FUTA campus."}
             </p>
           </div>
+
+          {/* Get walking directions */}
+          <div className="mt-5">
+            <button
+              onClick={handleGetDirections}
+              disabled={routeLoading}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {routeLoading ? (
+                <Loader2 size={18} className="animate-spin" />
+              ) : walkingRoute ? (
+                <RefreshCw size={18} />
+              ) : (
+                <Footprints size={18} />
+              )}
+
+              {routeLoading
+                ? "Calculating walking route..."
+                : walkingRoute
+                ? "Recalculate Route"
+                : "Get Walking Directions"}
+            </button>
+
+            {!userPosition && (
+              <p className="mt-2 text-center text-xs text-slate-500 dark:text-slate-400">
+                Use Locate Me first to get your current position.
+              </p>
+            )}
+          </div>
+
+          {/* Route errors */}
+          {routeError && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+              <AlertCircle size={18} className="mt-0.5 shrink-0" />
+              <p>{routeError}</p>
+            </div>
+          )}
+
+          {/* Route summary */}
+          {walkingRoute && (
+            <div className="mt-5 rounded-xl border border-blue-200 bg-white p-4 dark:border-blue-900 dark:bg-slate-900">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-bold text-slate-900 dark:text-white">
+                  Walking Route
+                </h3>
+
+                <button
+                  onClick={handleClearRoute}
+                  className="text-xs font-semibold text-red-600 hover:text-red-700"
+                >
+                  Clear route
+                </button>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800">
+                  <div className="flex items-center gap-2 text-blue-600">
+                    <Route size={17} />
+                    <span className="text-xs font-medium">Distance</span>
+                  </div>
+
+                  <p className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
+                    {formatDistance(walkingRoute.distance)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800">
+                  <div className="flex items-center gap-2 text-blue-600">
+                    <Clock size={17} />
+                    <span className="text-xs font-medium">Estimated time</span>
+                  </div>
+
+                  <p className="mt-2 text-lg font-bold text-slate-900 dark:text-white">
+                    {formatDuration(walkingRoute.duration)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <h4 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">
+                  Turn-by-turn instructions
+                </h4>
+
+                {walkingRoute.instructions.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    No individual walking instructions were returned.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {walkingRoute.instructions.map((step, index) => (
+                      <div
+                        key={`${index}-${step.instruction}`}
+                        className="flex items-start gap-3"
+                      >
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                          {index + 1}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm text-slate-800 dark:text-slate-200">
+                            {step.instruction}
+                          </p>
+
+                          <p className="mt-1 text-xs text-slate-500">
+                            {formatDistance(step.distance)} ·{" "}
+                            {formatDuration(step.duration)}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <p className="mt-5 border-t border-slate-200 pt-3 text-xs leading-5 text-amber-700 dark:border-slate-700 dark:text-amber-400">
+                Routes depend on available OpenStreetMap walking-path
+                data. Campus paths and destination coordinates still
+                need on-campus verification.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Navigation limitation */}
+      {/* Navigation information */}
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start gap-3">
           <Navigation
@@ -633,10 +868,9 @@ export default function CampusMap({
             </p>
 
             <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
-              The map currently supports location discovery, GPS
-              positioning, and selecting campus locations. Real walking
-              routes and turn-by-turn directions still need to be
-              connected to a routing service.
+              Select a destination and use your GPS location to request
+              walking directions. The route, distance, estimated time
+              and instructions are provided by the routing service.
             </p>
           </div>
         </div>
