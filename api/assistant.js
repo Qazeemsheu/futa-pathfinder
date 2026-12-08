@@ -104,17 +104,28 @@ async function callGemini(apiKey, requestBody) {
       "https://generativelanguage.googleapis.com/v1beta/interactions",
       {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": apiKey,
         },
-
         body: JSON.stringify(requestBody),
       }
     );
 
     const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      console.error("GEMINI REQUEST FAILED:", {
+        model: requestBody.model,
+        status: response.status,
+        error: data.error || data,
+      });
+    } else {
+      console.log("GEMINI REQUEST SUCCEEDED:", {
+        model: requestBody.model,
+        status: response.status,
+      });
+    }
 
     return {
       ok: response.ok,
@@ -122,7 +133,10 @@ async function callGemini(apiKey, requestBody) {
       data,
     };
   } catch (error) {
-    console.error("Gemini connection error:", error);
+    console.error("GEMINI CONNECTION FAILED:", {
+      model: requestBody.model,
+      message: error.message,
+    });
 
     return {
       ok: false,
