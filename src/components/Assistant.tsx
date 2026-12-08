@@ -1,3 +1,4 @@
+
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { sendAssistantMessage } from "../services/assistant.service";
+import { campusLocations } from "../data/locations";
 
 interface ChatMessage {
   id: number;
@@ -19,9 +21,9 @@ interface ChatMessage {
 
 const suggestions = [
   "How do I use FUTA Pathfinder?",
-  "How can I find a location on campus?",
+  "Where is the University Library?",
+  "What hostels are listed on campus?",
   "How do I get walking directions?",
-  "What can the AI assistant help me with?",
 ];
 
 export default function Assistant() {
@@ -30,7 +32,7 @@ export default function Assistant() {
       id: 1,
       role: "assistant",
       content:
-        "Hello! I'm the FUTA Pathfinder AI Assistant. I can help you understand campus navigation and use the features of this application. What would you like to know?",
+        "Hello! I'm the FUTA Pathfinder AI Assistant. I can help you explore listed FUTA locations, understand campus navigation and use this application. What would you like to know?",
     },
   ]);
 
@@ -69,7 +71,8 @@ export default function Assistant() {
     try {
       const response = await sendAssistantMessage(
         message,
-        interactionId
+        interactionId,
+        campusLocations
       );
 
       setMessages((previous) => [
@@ -119,7 +122,6 @@ export default function Assistant() {
 
   return (
     <div className="flex h-full min-h-[650px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      {/* Header */}
       <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white">
@@ -147,7 +149,6 @@ export default function Assistant() {
         </button>
       </div>
 
-      {/* Messages */}
       <div className="flex-1 space-y-5 overflow-y-auto bg-slate-50 p-5 dark:bg-slate-950">
         {messages.map((message) => (
           <motion.div
@@ -155,9 +156,7 @@ export default function Assistant() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             className={`flex gap-3 ${
-              message.role === "user"
-                ? "flex-row-reverse"
-                : "flex-row"
+              message.role === "user" ? "flex-row-reverse" : "flex-row"
             }`}
           >
             <div
@@ -181,9 +180,7 @@ export default function Assistant() {
                   : "rounded-tl-sm border border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
               }`}
             >
-              <p className="whitespace-pre-wrap">
-                {message.content}
-              </p>
+              <p className="whitespace-pre-wrap">{message.content}</p>
             </div>
           </motion.div>
         ))}
@@ -196,7 +193,7 @@ export default function Assistant() {
 
             <div className="flex items-center gap-2 rounded-2xl bg-white px-4 py-3 text-sm text-slate-500 dark:bg-slate-900 dark:text-slate-400">
               <Loader2 size={16} className="animate-spin" />
-              Gemini is thinking...
+              Checking campus information...
             </div>
           </div>
         )}
@@ -204,7 +201,6 @@ export default function Assistant() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Suggestions */}
       {messages.length === 1 && (
         <div className="border-t border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
           <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -215,9 +211,7 @@ export default function Assistant() {
             {suggestions.map((suggestion) => (
               <button
                 key={suggestion}
-                onClick={() =>
-                  handleSendMessage(undefined, suggestion)
-                }
+                onClick={() => handleSendMessage(undefined, suggestion)}
                 disabled={loading}
                 className="rounded-full border border-slate-200 px-3 py-2 text-xs text-slate-600 transition hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
@@ -228,7 +222,6 @@ export default function Assistant() {
         </div>
       )}
 
-      {/* Message Input */}
       <form
         onSubmit={handleSendMessage}
         className="border-t border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
@@ -238,7 +231,7 @@ export default function Assistant() {
             type="text"
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder="Ask anything about FUTA Pathfinder..."
+            placeholder="Ask anything about FUTA..."
             disabled={loading}
             className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
           />
